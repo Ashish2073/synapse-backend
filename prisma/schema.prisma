@@ -1,0 +1,10 @@
+// Models live in prisma/models/** (multi-file schema, see prisma.config.ts).
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}

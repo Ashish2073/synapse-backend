@@ -1,0 +1,19 @@
+// Opaque, single-use refresh tokens. Only a SHA-256 hash is stored.
+// Presenting a token that was already used or revoked revokes the whole session
+// (refresh token reuse detection).
+model AdminRefreshToken {
+  id                String    @id @default(uuid()) @db.Uuid
+  sessionId         String    @db.Uuid
+  tokenHash         String    @unique @db.VarChar(64)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(6)
+  expiresAt         DateTime  @db.Timestamptz(6)
+  usedAt            DateTime? @db.Timestamptz(6)
+  revokedAt         DateTime? @db.Timestamptz(6)
+  replacedByTokenId String?   @db.Uuid
+
+  session AdminSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, revokedAt])
+  @@index([expiresAt])
+  @@map("admin_refresh_tokens")
+}

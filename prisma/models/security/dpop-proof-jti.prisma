@@ -1,0 +1,11 @@
+// Replay cache for DPoP proofs (RFC 9449 section 11.1). A proof's jti may be
+// used once per key; rows are pruned after they fall outside the iat window.
+model DpopProofJti {
+  jkt       String   @db.VarChar(64)
+  jti       String   @db.VarChar(128)
+  expiresAt DateTime @db.Timestamptz(6)
+
+  @@id([jkt, jti])
+  @@index([expiresAt])
+  @@map("dpop_proof_jtis")
+}

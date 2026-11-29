@@ -1,0 +1,25 @@
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+  SUPPORT
+}
+
+model Admin {
+  id                  String    @id @default(uuid()) @db.Uuid
+  email               String    @unique @db.VarChar(254)
+  fullName            String    @db.VarChar(120)
+  passwordHash        String    @db.VarChar(255)
+  role                AdminRole @default(ADMIN)
+  isActive            Boolean   @default(true)
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime? @db.Timestamptz(6)
+  lastLoginAt         DateTime? @db.Timestamptz(6)
+  passwordChangedAt   DateTime  @default(now()) @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(6)
+
+  sessions  AdminSession[]
+  auditLogs AdminAuditLog[]
+
+  @@map("admins")
+}
