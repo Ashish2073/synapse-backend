@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
-import type { ClientContext } from '../../../../common/utils/request-context.util.js';
-import { PrismaService } from '../../../../database/prisma.service.js';
-import type { Admin, AdminSession } from '../../../../generated/prisma/client.js';
+import type { ClientContext } from '../../../common/utils/request-context.util.js';
+import { PrismaService } from '../../../database/prisma.service.js';
+import type { Admin, AdminSession } from '../../../generated/prisma/client.js';
 
 export type SessionWithAdmin = AdminSession & { admin: Admin };
 

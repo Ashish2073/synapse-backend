@@ -1,15 +1,15 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
 
-import { clientContext } from '../../../../common/utils/request-context.util.js';
-import { AdminRole } from '../../../../generated/prisma/enums.js';
-import type { AuthenticatedAdmin } from '../../auth/admin-auth.types.js';
-import { AdminAuth } from '../../auth/decorators/admin-auth.decorator.js';
-import { CurrentAdmin } from '../../auth/decorators/current-admin.decorator.js';
-import { CreateAdminDto } from '../dto/create-admin.dto.js';
-import { UpdateAdminStatusDto } from '../dto/update-admin-status.dto.js';
-import { AdminsService } from '../services/admins.service.js';
-import type { AdminView } from '../views/admin.view.js';
+import { clientContext } from '../../../common/utils/request-context.util.js';
+import { AdminRole } from '../../../generated/prisma/enums.js';
+import type { AuthenticatedAdmin } from '../auth/admin-auth.types.js';
+import { AdminAuth } from '../auth/decorators/admin-auth.decorator.js';
+import { CurrentAdmin } from '../auth/decorators/current-admin.decorator.js';
+import { CreateAdminDto } from './dto/create-admin.dto.js';
+import { UpdateAdminStatusDto } from './dto/update-admin-status.dto.js';
+import { AdminsService } from './admins.service.js';
+import type { AdminView } from './views/admin.view.js';
 
 @Controller('admin/admins')
 export class AdminsController {

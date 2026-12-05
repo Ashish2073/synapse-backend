@@ -2,14 +2,14 @@ import { Module } from '@nestjs/common';
 
 import { DpopModule } from '../../security/dpop/dpop.module.js';
 import { AdminAuditModule } from '../audit/admin-audit.module.js';
-import { AdminAuthController } from './controllers/admin-auth.controller.js';
-import { AdminAuthGuard } from './guards/admin-auth.guard.js';
-import { AdminRolesGuard } from './guards/admin-roles.guard.js';
-import { AdminCredentialsRepository } from './repositories/admin-credentials.repository.js';
-import { AdminSessionRepository } from './repositories/admin-session.repository.js';
-import { AdminAuthService } from './services/admin-auth.service.js';
-import { AdminTokenService } from './services/admin-token.service.js';
-import { PasswordService } from './services/password.service.js';
+import { AdminAuthController } from './admin-auth.controller.js';
+import { AdminAuthGuard } from './admin-auth.guard.js';
+import { AdminRolesGuard } from './admin-roles.guard.js';
+import { AdminCredentialsRepository } from './admin-credentials.repository.js';
+import { AdminSessionRepository } from './admin-session.repository.js';
+import { AdminAuthService } from './admin-auth.service.js';
+import { AdminTokenService } from './admin-token.service.js';
+import { PasswordService } from './password.service.js';
 
 @Module({
   imports: [DpopModule, AdminAuditModule],

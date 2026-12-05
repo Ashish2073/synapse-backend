@@ -5,15 +5,14 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppConfigModule } from './config/app-config.module.js';
 import { AppConfigService } from './config/app-config.service.js';
 import { PrismaModule } from './database/prisma.module.js';
-import { SupabaseModule } from './supabase/supabase.module.js';
-import { AdminModule } from './modules/admin/admin.module.js';
+import { AdminsModule } from './modules/admin/admins/admins.module.js';
+import { AdminAuthModule } from './modules/admin/auth/admin-auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 
 @Module({
   imports: [
     AppConfigModule,
     PrismaModule,
-    SupabaseModule,
     ThrottlerModule.forRootAsync({
       inject: [AppConfigService],
       useFactory: (config: AppConfigService) => ({
@@ -22,7 +21,8 @@ import { HealthModule } from './modules/health/health.module.js';
       }),
     }),
     HealthModule,
-    AdminModule,
+    AdminAuthModule,
+    AdminsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

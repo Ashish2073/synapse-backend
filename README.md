@@ -29,18 +29,44 @@ src/
   cli/create-admin.ts                    bootstrap the first admin (no public sign-up)
   modules/
     health/                              GET /health
-    security/dpop/                       DPoP proof verification, jti replay store, server nonces
+    security/dpop/
+      dpop.module.ts
+      dpop.service.ts (+ .spec.ts)       DPoP proof verification
+      dpop-nonce.service.ts              stateless server nonces
+      dpop-replay.repository.ts          jti replay store
+      dpop-http.util.ts                  RFC 9449 error responses (400 / 401 + WWW-Authenticate)
+      dpop.types.ts
     admin/
-      admin.module.ts                    aggregates the admin section
-      auth/      controllers/ services/ repositories/ dto/ guards/ decorators/ views/
-      admins/    controllers/ services/ repositories/ dto/ views/
+      auth/
+        admin-auth.module.ts
+        admin-auth.controller.ts
+        admin-auth.service.ts
+        admin-token.service.ts           access JWTs (cnf.jkt bound)
+        password.service.ts              argon2id
+        admin-credentials.repository.ts
+        admin-session.repository.ts
+        admin-auth.guard.ts
+        admin-roles.guard.ts
+        admin-auth.types.ts
+        decorators/  dto/  views/
+      admins/
+        admins.module.ts
+        admins.controller.ts
+        admins.service.ts
+        admins.repository.ts
+        dto/  views/
       audit/                             AdminAuditService (admin_audit_logs)
 prisma/models/**                         Prisma models (multi-file schema)
+docs/                                    platform ERD + DB design (ERD.md, schema.dbml, schema.sql)
 ```
 
-* **Model**: Prisma models + `repositories/` (the only place that touches Prisma).
+Each feature module keeps its files flat: `<name>.module.ts`, `.controller.ts`, `.service.ts`,
+`.repository.ts`, `.guard.ts`, `.types.ts`. Subfolders are only used for groups (`dto/`, `views/`, `decorators/`).
+`AppModule` imports every feature module directly (no aggregator modules).
+
+* **Model**: Prisma models + `*.repository.ts` (the only place that touches Prisma).
 * **View**: `views/*.view.ts` presenters that decide what is serialized. Password hashes never leave the repository layer.
-* **Controller**: `controllers/`, thin. Calls a service and returns a view.
+* **Controller**: `*.controller.ts`, thin. Calls a service and returns a view.
 
 ## Auth flow
 

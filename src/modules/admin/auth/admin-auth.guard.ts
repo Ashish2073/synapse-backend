@@ -1,10 +1,10 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import type { Request, Response } from 'express';
 
-import { DpopService } from '../../../security/dpop/dpop.service.js';
-import { resourceAuthError, resourceDpopError } from '../dpop-http.util.js';
-import { AdminSessionRepository } from '../repositories/admin-session.repository.js';
-import { AdminTokenService } from '../services/admin-token.service.js';
+import { DpopService } from '../../security/dpop/dpop.service.js';
+import { resourceAuthError, resourceDpopError } from '../../security/dpop/dpop-http.util.js';
+import { AdminSessionRepository } from './admin-session.repository.js';
+import { AdminTokenService } from './admin-token.service.js';
 
 /**
  * Authenticates `Authorization: DPoP <access_token>` + `DPoP: <proof>`:

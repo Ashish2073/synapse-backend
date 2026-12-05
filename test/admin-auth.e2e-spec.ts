@@ -49,7 +49,7 @@ beforeAll(async () => {
   const { AppModule } = await import('../src/app.module.js');
   const { configureApp } = await import('../src/app.setup.js');
   const { PrismaService } = await import('../src/database/prisma.service.js');
-  const { AdminsService } = await import('../src/modules/admin/admins/services/admins.service.js');
+  const { AdminsService } = await import('../src/modules/admin/admins/admins.service.js');
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   app = moduleRef.createNestApplication();

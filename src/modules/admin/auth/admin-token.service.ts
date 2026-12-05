@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { jwtVerify, SignJWT } from 'jose';
 import { randomUUID } from 'node:crypto';
 
-import { AppConfigService } from '../../../../config/app-config.service.js';
-import { AdminRole } from '../../../../generated/prisma/enums.js';
-import type { AdminAccessTokenClaims } from '../admin-auth.types.js';
+import { AppConfigService } from '../../../config/app-config.service.js';
+import { AdminRole } from '../../../generated/prisma/enums.js';
+import type { AdminAccessTokenClaims } from './admin-auth.types.js';
 
 const ROLES = new Set<string>(Object.values(AdminRole));
 

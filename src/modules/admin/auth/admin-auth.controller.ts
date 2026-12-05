@@ -2,18 +2,18 @@ import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPi
 import { Throttle } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
 
-import { clientContext } from '../../../../common/utils/request-context.util.js';
-import { AppConfigService } from '../../../../config/app-config.service.js';
-import { DpopService } from '../../../security/dpop/dpop.service.js';
-import type { VerifiedDpopProof } from '../../../security/dpop/dpop.types.js';
-import type { AuthenticatedAdmin } from '../admin-auth.types.js';
-import { AdminAuth } from '../decorators/admin-auth.decorator.js';
-import { CurrentAdmin } from '../decorators/current-admin.decorator.js';
-import { tokenEndpointDpopError } from '../dpop-http.util.js';
-import { ChangePasswordDto } from '../dto/change-password.dto.js';
-import { LoginDto } from '../dto/login.dto.js';
-import { AdminAuthService, type IssuedTokens } from '../services/admin-auth.service.js';
-import type { SessionView, TokenResponseView } from '../views/auth.view.js';
+import { clientContext } from '../../../common/utils/request-context.util.js';
+import { AppConfigService } from '../../../config/app-config.service.js';
+import { tokenEndpointDpopError } from '../../security/dpop/dpop-http.util.js';
+import { DpopService } from '../../security/dpop/dpop.service.js';
+import type { VerifiedDpopProof } from '../../security/dpop/dpop.types.js';
+import { AdminAuthService, type IssuedTokens } from './admin-auth.service.js';
+import type { AuthenticatedAdmin } from './admin-auth.types.js';
+import { AdminAuth } from './decorators/admin-auth.decorator.js';
+import { CurrentAdmin } from './decorators/current-admin.decorator.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
+import { LoginDto } from './dto/login.dto.js';
+import type { SessionView, TokenResponseView } from './views/auth.view.js';
 
 export const ADMIN_AUTH_PATH = 'admin/auth';
 
