@@ -1,0 +1,694 @@
+// ============================================================================
+// Synapse Mobility Platform — dbdiagram.io Database Markup Language (DBML)
+// Copy-paste directly into https://dbdiagram.io
+// ============================================================================
+
+Project synapse_mobility {
+  database_type: 'PostgreSQL'
+  Note: '''
+    # Synapse Real-Time Mobility & Ride-Hailing Platform
+    Multi-sided architecture supporting Rider, Driver, Fleet Service Provider, and Admin operations.
+    Includes full dispatch lifecycle, high-frequency telemetry tracking, cancellation fee governance,
+    split-fare billing, and safety dispute arbitrations.
+  '''
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+Enum user_role {
+  RIDER
+  DRIVER
+  FLEET_PARTNER
+  ADMIN
+  SUPER_ADMIN
+}
+
+Enum user_status {
+  ACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+  DEACTIVATED
+}
+
+Enum driver_verification_status {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+Enum vehicle_tier {
+  uberx [note: 'Everyday standard 4-seater']
+  comfort [note: 'Extra legroom, late-model cars']
+  black [note: 'Premium luxury vehicles']
+  xl [note: 'SUVs & vans for 6+ riders']
+  green [note: 'Zero-emission electric vehicles']
+}
+
+Enum vehicle_status {
+  ACTIVE
+  MAINTENANCE
+  INACTIVE
+  DECOMMISSIONED
+}
+
+Enum vehicle_doc_type {
+  INSURANCE
+  REGISTRATION
+  INSPECTION
+  COMMERCIAL_PERMIT
+}
+
+Enum doc_status {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+Enum ride_status {
+  REQUESTED [note: 'Rider created request']
+  MATCHING [note: 'Broadcasting to nearby drivers']
+  DRIVER_ASSIGNED [note: 'Driver accepted, driving to pickup']
+  DRIVER_ARRIVED [note: 'Driver waiting at pickup pin']
+  IN_TRANSIT [note: 'Passenger on board, headed to dropoff']
+  COMPLETED [note: 'Dropoff confirmed & fare settled']
+  CANCELED [note: 'Terminated before completion']
+}
+
+Enum dispatch_outcome {
+  OFFERED
+  ACCEPTED
+  DECLINED
+  TIMED_OUT
+  CANCELED_BEFORE_ACCEPT
+}
+
+Enum cancellation_actor {
+  RIDER
+  DRIVER
+  SYSTEM
+  ADMIN
+}
+
+Enum cancellation_reason_code {
+  RIDER_CHANGED_MIND
+  DRIVER_DELAYED
+  ACCIDENTAL_REQUEST
+  FARE_TOO_HIGH
+  DRIVER_ASKED_TO_CANCEL
+  RIDER_NO_SHOW
+  RIDER_UNREACHABLE
+  TOO_MANY_PASSENGERS
+  UNACCOMPANIED_MINOR
+  SUSPICIOUS_BEHAVIOR
+  WRONG_PICKUP_LOCATION
+  VEHICLE_BREAKDOWN
+  NO_DRIVERS_AVAILABLE
+  PAYMENT_AUTH_FAILED
+  TIMEOUT_EXCEEDED
+  ADMIN_INTERVENTION
+}
+
+Enum payment_method_type {
+  CARD
+  DIGITAL_WALLET
+  CASH
+}
+
+Enum payment_status {
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+  VOIDED
+}
+
+Enum transaction_type {
+  RIDE_CHARGE
+  CANCELLATION_FEE
+  DRIVER_TIP
+  REFUND
+  AUTHORIZATION_HOLD
+  TOLL_ADJUSTMENT
+}
+
+Enum wallet_entry_type {
+  CREDIT
+  DEBIT
+  HOLD
+  RELEASE
+}
+
+Enum wallet_ref_type {
+  RIDE_FARE
+  CANCELLATION_FEE
+  DRIVER_PAYOUT
+  PROMO_CREDIT
+  ADJUSTMENT
+}
+
+Enum payout_status {
+  SCHEDULED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+Enum dispute_category {
+  FARE_DISPUTE
+  DRIVER_CONDUCT
+  RIDER_CONDUCT
+  LOST_ITEM
+  ROUTE_DETOUR
+  VEHICLE_CONDITION
+  SAFETY_INCIDENT
+}
+
+Enum dispute_status {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  REJECTED
+}
+
+Enum admin_action_type {
+  DRIVER_APPROVED
+  DRIVER_SUSPENDED
+  VEHICLE_APPROVED
+  SURGE_OVERRIDE
+  FARE_REFUNDED
+  DISPUTE_SETTLED
+  SYSTEM_CONFIG_CHANGED
+}
+
+// ============================================================================
+// 1. IDENTITY & USER PROFILES
+// ============================================================================
+
+Table users {
+  id uuid [pk, default: `gen_random_uuid()`]
+  email varchar(254) [unique, not null]
+  phone varchar(32) [unique]
+  full_name varchar(128) [not null]
+  role user_role [not null, default: 'RIDER']
+  status user_status [not null, default: 'ACTIVE']
+  avatar_url text
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    email [unique]
+    phone [unique]
+    role
+    status
+  }
+}
+
+Table rider_profiles {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [unique, not null, ref: - users.id]
+  default_payment_method_id uuid
+  home_address varchar(255)
+  home_lat double
+  home_lng double
+  work_address varchar(255)
+  work_lat double
+  work_lng double
+  preferred_tier vehicle_tier [default: 'uberx']
+  total_trips_taken int [not null, default: 0]
+  rating_average float [not null, default: 5.0]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table service_providers {
+  id uuid [pk, default: `gen_random_uuid()`]
+  owner_user_id uuid [not null, ref: > users.id]
+  company_name varchar(128) [not null]
+  tax_id varchar(64) [unique, not null]
+  contact_email varchar(254) [not null]
+  contact_phone varchar(32) [not null]
+  business_address text [not null]
+  is_approved boolean [not null, default: false]
+  commission_percentage float [not null, default: 20.0]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    owner_user_id
+    tax_id [unique]
+  }
+}
+
+Table driver_profiles {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [unique, not null, ref: - users.id]
+  service_provider_id uuid [ref: > service_providers.id, note: 'Null if independent owner-operator']
+  license_number varchar(64) [unique, not null]
+  license_expires_at date [not null]
+  verification_status driver_verification_status [not null, default: 'PENDING']
+  is_online boolean [not null, default: false]
+  is_busy boolean [not null, default: false]
+  current_tier vehicle_tier [default: 'uberx']
+  rating_average float [not null, default: 5.0]
+  total_trips_completed int [not null, default: 0]
+  acceptance_rate float [not null, default: 100.0]
+  cancellation_rate float [not null, default: 0.0]
+  last_online_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    user_id [unique]
+    license_number [unique]
+    verification_status
+    (is_online, is_busy)
+  }
+}
+
+Table super_admins {
+  id uuid [pk, default: `gen_random_uuid()`]
+  email varchar(254) [unique, not null]
+  password_hash varchar(255) [not null]
+  is_active boolean [not null, default: true]
+  last_login_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table super_admin_sessions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  super_admin_id uuid [not null, ref: > super_admins.id]
+  user_agent varchar(512)
+  ip_address inet
+  expires_at timestamptz [not null]
+  absolute_expires_at timestamptz [not null]
+  revoked_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  last_used_at timestamptz
+
+  indexes {
+    (super_admin_id, revoked_at)
+    expires_at
+  }
+}
+
+Table super_admin_refresh_tokens {
+  id uuid [pk, default: `gen_random_uuid()`]
+  session_id uuid [not null, ref: > super_admin_sessions.id]
+  token_hash varchar(64) [unique, not null]
+  expires_at timestamptz [not null]
+  used_at timestamptz
+  revoked_at timestamptz
+  replaced_by_token_id uuid
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    token_hash [unique]
+    (session_id, revoked_at)
+  }
+}
+
+Table admin_audit_logs {
+  id uuid [pk, default: `gen_random_uuid()`]
+  super_admin_id uuid [not null, ref: > super_admins.id]
+  action_type admin_action_type [not null]
+  target_entity varchar(64) [not null]
+  target_entity_id uuid [not null]
+  change_summary_json text [not null]
+  ip_address inet
+  performed_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    super_admin_id
+    (target_entity, target_entity_id)
+    performed_at
+  }
+}
+
+// ============================================================================
+// 2. FLEET & VEHICLE MANAGEMENT
+// ============================================================================
+
+Table vehicles {
+  id uuid [pk, default: `gen_random_uuid()`]
+  service_provider_id uuid [ref: > service_providers.id, note: 'Null if driver owns vehicle']
+  current_driver_id uuid [ref: > driver_profiles.id]
+  make varchar(64) [not null]
+  model varchar(64) [not null]
+  year int [not null]
+  color varchar(32) [not null]
+  license_plate varchar(32) [unique, not null]
+  vin varchar(64) [unique, not null]
+  tier vehicle_tier [not null, default: 'uberx']
+  seating_capacity int [not null, default: 4]
+  status vehicle_status [not null, default: 'ACTIVE']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    license_plate [unique]
+    vin [unique]
+    service_provider_id
+    current_driver_id
+    tier
+    status
+  }
+}
+
+Table vehicle_documents {
+  id uuid [pk, default: `gen_random_uuid()`]
+  vehicle_id uuid [not null, ref: > vehicles.id]
+  document_type vehicle_doc_type [not null]
+  file_url text [not null]
+  expires_at date [not null]
+  verification_status doc_status [not null, default: 'PENDING']
+  verified_by_admin_id uuid [ref: > super_admins.id]
+  uploaded_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    vehicle_id
+    document_type
+    expires_at
+  }
+}
+
+Table driver_vehicle_assignments {
+  id uuid [pk, default: `gen_random_uuid()`]
+  driver_id uuid [not null, ref: > driver_profiles.id]
+  vehicle_id uuid [not null, ref: > vehicles.id]
+  shift_started_at timestamptz [not null, default: `now()`]
+  shift_ended_at timestamptz
+  is_active boolean [not null, default: true]
+  starting_mileage float
+  ending_mileage float
+
+  indexes {
+    driver_id
+    vehicle_id
+    is_active
+  }
+}
+
+// ============================================================================
+// 3. RIDES & DISPATCH ENGINE
+// ============================================================================
+
+Table rides {
+  id uuid [pk, default: `gen_random_uuid()`]
+  rider_id uuid [not null, ref: > users.id]
+  driver_id uuid [ref: > driver_profiles.id, note: 'Assigned driver']
+  vehicle_id uuid [ref: > vehicles.id, note: 'Vehicle executing ride']
+  status ride_status [not null, default: 'REQUESTED']
+  vehicle_tier vehicle_tier [not null, default: 'uberx']
+
+  pickup_lat double [not null]
+  pickup_lng double [not null]
+  pickup_address varchar(255) [not null]
+
+  dropoff_lat double [not null]
+  dropoff_lng double [not null]
+  dropoff_address varchar(255) [not null]
+
+  actual_pickup_lat double
+  actual_pickup_lng double
+  actual_dropoff_lat double
+  actual_dropoff_lng double
+
+  estimated_distance_km float [not null]
+  actual_distance_km float
+  estimated_duration_sec int [not null]
+  actual_duration_sec int
+
+  estimated_fare decimal(10, 2) [not null]
+  final_fare decimal(10, 2)
+  currency varchar(3) [not null, default: 'USD']
+  surge_multiplier float [not null, default: 1.0]
+
+  requested_at timestamptz [not null, default: `now()`]
+  matched_at timestamptz
+  driver_arrived_at timestamptz
+  started_at timestamptz
+  completed_at timestamptz
+  canceled_at timestamptz
+
+  indexes {
+    (rider_id, status)
+    (driver_id, status)
+    (status, requested_at)
+  }
+}
+
+Table dispatch_attempts {
+  id uuid [pk, default: `gen_random_uuid()`]
+  ride_id uuid [not null, ref: > rides.id]
+  driver_id uuid [not null, ref: > driver_profiles.id]
+  attempt_number int [not null, default: 1]
+  driver_lat_at_offer double [not null]
+  driver_lng_at_offer double [not null]
+  distance_to_pickup_km float [not null]
+  eta_minutes int [not null]
+  outcome dispatch_outcome [not null, default: 'OFFERED']
+  offered_at timestamptz [not null, default: `now()`]
+  responded_at timestamptz
+
+  indexes {
+    ride_id
+    driver_id
+    outcome
+  }
+}
+
+Table ride_status_history {
+  id uuid [pk, default: `gen_random_uuid()`]
+  ride_id uuid [not null, ref: > rides.id]
+  status ride_status [not null]
+  triggered_by cancellation_actor [not null]
+  actor_user_id uuid [ref: > users.id]
+  notes text
+  recorded_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    ride_id
+    recorded_at
+  }
+}
+
+Table ride_cancellations {
+  id uuid [pk, default: `gen_random_uuid()`]
+  ride_id uuid [unique, not null, ref: - rides.id]
+  canceled_by cancellation_actor [not null]
+  cancellation_reason_code cancellation_reason_code [not null]
+  custom_explanation text
+  cancellation_fee_charged decimal(10, 2) [not null, default: 0.00]
+  driver_compensation_payout decimal(10, 2) [not null, default: 0.00]
+  fee_waived boolean [not null, default: false]
+  waiver_reason text
+  waived_by_admin_id uuid [ref: > super_admins.id]
+  canceled_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    ride_id [unique]
+    canceled_by
+    cancellation_reason_code
+    canceled_at
+  }
+}
+
+// ============================================================================
+// 4. BILLING, PAYMENTS & WALLETS
+// ============================================================================
+
+Table payment_methods {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null, ref: > users.id]
+  provider varchar(32) [not null, default: 'STRIPE']
+  provider_method_token varchar(128) [unique, not null]
+  type payment_method_type [not null, default: 'CARD']
+  brand varchar(32)
+  last_four varchar(4)
+  expiry_month int
+  expiry_year int
+  is_default boolean [not null, default: false]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    user_id
+    provider_method_token [unique]
+  }
+}
+
+Table fare_breakdowns {
+  id uuid [pk, default: `gen_random_uuid()`]
+  ride_id uuid [unique, not null, ref: - rides.id]
+  base_fare decimal(10, 2) [not null]
+  distance_fare decimal(10, 2) [not null]
+  duration_fare decimal(10, 2) [not null]
+  surge_multiplier float [not null, default: 1.0]
+  surge_amount decimal(10, 2) [not null, default: 0.00]
+  toll_fees decimal(10, 2) [not null, default: 0.00]
+  airport_fees decimal(10, 2) [not null, default: 0.00]
+  discount_amount decimal(10, 2) [not null, default: 0.00]
+  cancellation_fee decimal(10, 2) [not null, default: 0.00]
+  platform_service_fee decimal(10, 2) [not null]
+  driver_earnings_net decimal(10, 2) [not null]
+  total_charged_to_rider decimal(10, 2) [not null]
+  calculated_at timestamptz [not null, default: `now()`]
+}
+
+Table payment_transactions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  ride_id uuid [not null, ref: > rides.id]
+  payment_method_id uuid [ref: > payment_methods.id]
+  payer_user_id uuid [not null, ref: > users.id]
+  transaction_type transaction_type [not null]
+  amount decimal(10, 2) [not null]
+  currency varchar(3) [not null, default: 'USD']
+  status payment_status [not null, default: 'PENDING']
+  gateway_charge_id varchar(128) [unique]
+  gateway_error_code varchar(64)
+  processed_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    ride_id
+    payer_user_id
+    gateway_charge_id [unique]
+    status
+  }
+}
+
+Table wallets {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [unique, not null, ref: - users.id]
+  balance decimal(10, 2) [not null, default: 0.00]
+  held_balance decimal(10, 2) [not null, default: 0.00]
+  currency varchar(3) [not null, default: 'USD']
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    user_id [unique]
+  }
+}
+
+Table wallet_transactions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  wallet_id uuid [not null, ref: > wallets.id]
+  amount decimal(10, 2) [not null]
+  entry_type wallet_entry_type [not null]
+  reference_type wallet_ref_type [not null]
+  reference_id uuid [not null]
+  balance_after decimal(10, 2) [not null]
+  recorded_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    wallet_id
+    (reference_type, reference_id)
+  }
+}
+
+Table driver_payouts {
+  id uuid [pk, default: `gen_random_uuid()`]
+  driver_id uuid [not null, ref: > driver_profiles.id]
+  service_provider_id uuid [ref: > service_providers.id]
+  amount decimal(10, 2) [not null]
+  currency varchar(3) [not null, default: 'USD']
+  status payout_status [not null, default: 'SCHEDULED']
+  destination_account_id varchar(128) [not null]
+  period_start timestamptz [not null]
+  period_end timestamptz [not null]
+  paid_at timestamptz
+
+  indexes {
+    driver_id
+    service_provider_id
+    status
+  }
+}
+
+// ============================================================================
+// 5. RATINGS & DISPUTE RESOLUTION
+// ============================================================================
+
+Table reviews_and_ratings {
+  id uuid [pk, default: `gen_random_uuid()`]
+  ride_id uuid [not null, ref: > rides.id]
+  author_user_id uuid [not null, ref: > users.id]
+  recipient_user_id uuid [not null, ref: > users.id]
+  rating_stars int [not null, note: '1 to 5 stars']
+  feedback_tags text
+  comment_text text
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    ride_id
+    author_user_id
+    recipient_user_id
+  }
+}
+
+Table support_disputes {
+  id uuid [pk, default: `gen_random_uuid()`]
+  ride_id uuid [not null, ref: > rides.id]
+  reporter_user_id uuid [not null, ref: > users.id]
+  assigned_admin_id uuid [ref: > super_admins.id]
+  category dispute_category [not null]
+  status dispute_status [not null, default: 'OPEN']
+  report_details text [not null]
+  adjustment_refund_amount decimal(10, 2) [default: 0.00]
+  resolution_notes text
+  resolved_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    ride_id
+    reporter_user_id
+    assigned_admin_id
+    status
+  }
+}
+
+// ============================================================================
+// VISUAL CANVAS TABLE GROUPS (FOR DBDATABASE.IO CANVAS VIEW)
+// ============================================================================
+
+TableGroup identity_access {
+  users
+  rider_profiles
+  driver_profiles
+  service_providers
+  super_admins
+  super_admin_sessions
+  super_admin_refresh_tokens
+  admin_audit_logs
+}
+
+TableGroup fleet_assets {
+  vehicles
+  vehicle_documents
+  driver_vehicle_assignments
+}
+
+TableGroup dispatch_and_rides {
+  rides
+  dispatch_attempts
+  ride_status_history
+  ride_cancellations
+}
+
+TableGroup finance_and_billing {
+  payment_methods
+  fare_breakdowns
+  payment_transactions
+  wallets
+  wallet_transactions
+  driver_payouts
+}
+
+TableGroup reviews_and_safety {
+  reviews_and_ratings
+  support_disputes
+}
+

@@ -1,13 +1,13 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 
-import type { ClientContext } from '../../../../common/utils/request-context.util.js';
-import { AdminAuditAction, AdminAuditService } from '../../audit/admin-audit.service.js';
-import type { AuthenticatedAdmin } from '../../auth/admin-auth.types.js';
-import { AdminSessionRepository } from '../../auth/repositories/admin-session.repository.js';
-import { PasswordService } from '../../auth/services/password.service.js';
-import { CreateAdminDto } from '../dto/create-admin.dto.js';
-import { AdminsRepository } from '../repositories/admins.repository.js';
-import { toAdminView, type AdminView } from '../views/admin.view.js';
+import type { ClientContext } from '../../../common/utils/request-context.util.js';
+import { AdminAuditAction, AdminAuditService } from '../audit/admin-audit.service.js';
+import type { AuthenticatedAdmin } from '../auth/admin-auth.types.js';
+import { AdminSessionRepository } from '../auth/admin-session.repository.js';
+import { PasswordService } from '../auth/password.service.js';
+import { CreateAdminDto } from './dto/create-admin.dto.js';
+import { AdminsRepository } from './admins.repository.js';
+import { toAdminView, type AdminView } from './views/admin.view.js';
 
 @Injectable()
 export class AdminsService {

@@ -1,8 +1,8 @@
 import { HttpStatus } from '@nestjs/common';
 
 import { AuthHttpException } from '../../../common/errors/auth-http.exception.js';
-import { DpopProofError } from '../../security/dpop/dpop.types.js';
-import type { DpopService } from '../../security/dpop/dpop.service.js';
+import { DpopProofError } from './dpop.types.js';
+import type { DpopService } from './dpop.service.js';
 
 /** RFC 9449 5/7.1: token endpoints answer DPoP problems with 400 + `{ error }`. */
 export function tokenEndpointDpopError(err: unknown, dpop: DpopService): unknown {

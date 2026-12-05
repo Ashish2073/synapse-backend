@@ -2,8 +2,8 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 
-import type { AdminRole } from '../../../../generated/prisma/enums.js';
-import { ADMIN_ROLES_KEY } from '../decorators/admin-roles.key.js';
+import type { AdminRole } from '../../../generated/prisma/enums.js';
+import { ADMIN_ROLES_KEY } from './decorators/admin-roles.key.js';
 
 @Injectable()
 export class AdminRolesGuard implements CanActivate {

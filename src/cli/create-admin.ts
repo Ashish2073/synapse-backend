@@ -18,7 +18,7 @@ import { AppConfigModule } from '../config/app-config.module.js';
 import { PrismaModule } from '../database/prisma.module.js';
 import { AdminsModule } from '../modules/admin/admins/admins.module.js';
 import { CreateAdminDto } from '../modules/admin/admins/dto/create-admin.dto.js';
-import { AdminsService } from '../modules/admin/admins/services/admins.service.js';
+import { AdminsService } from '../modules/admin/admins/admins.service.js';
 
 @Module({ imports: [AppConfigModule, PrismaModule, AdminsModule] })
 class CliModule {}

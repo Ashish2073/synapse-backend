@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
-import { PrismaService } from '../../../../database/prisma.service.js';
-import type { Admin, AdminRole } from '../../../../generated/prisma/client.js';
+import { PrismaService } from '../../../database/prisma.service.js';
+import type { Admin, AdminRole } from '../../../generated/prisma/client.js';
 
 @Injectable()
 export class AdminsRepository {
